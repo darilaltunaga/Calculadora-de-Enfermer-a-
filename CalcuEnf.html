@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Calculadora de Horas — Enfermería</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:14px;color:#222;background:#f4f4f0;padding:16px}
+h1{font-size:20px;font-weight:600;margin-bottom:4px}
+.subtitle{color:#666;font-size:12px;margin-bottom:20px;line-height:1.5}
+.section{background:#fff;border:0.5px solid #ddd;border-radius:12px;padding:16px;margin-bottom:14px}
+.section-title{font-size:14px;font-weight:600;margin-bottom:12px;color:#222}
+.config-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:11px;color:#666;font-weight:600;text-transform:uppercase;letter-spacing:0.3px}
+.field input,.field select{padding:0 10px;height:40px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#222;font-size:14px;width:100%;-webkit-appearance:none}
+.field input:focus,.field select:focus{outline:none;box-shadow:0 0 0 2px #b5d4f4;border-color:#b5d4f4}
+.add-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.add-grid .full{grid-column:1/-1}
+.btn{height:40px;padding:0 16px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#222;font-size:14px;cursor:pointer;white-space:nowrap;width:100%}
+.btn:hover{background:#f0f0ee}
+.btn:active{transform:scale(0.98)}
+.btn-primary{background:#e6f1fb;border-color:#b5d4f4;color:#185fa5;font-weight:700}
+.btn-primary:hover{background:#d0e8f8}
+.btn-danger{color:#a32d2d;border-color:#f7c1c1;height:32px;padding:0 10px;font-size:12px;width:auto}
+.btn-danger:hover{background:#fcebeb}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.metric{background:#f5f5f2;border-radius:8px;padding:10px 12px}
+.metric-label{font-size:10px;color:#888;margin-bottom:3px;text-transform:uppercase;letter-spacing:0.3px}
+.metric-value{font-size:20px;font-weight:700;color:#222;line-height:1.1}
+.metric-real{font-size:11px;color:#aaa;margin-top:2px}
+.metric-sub{font-size:10px;color:#aaa;margin-top:1px}
+.metric.highlight{background:#e6f1fb}
+.metric.highlight .metric-value{color:#185fa5}
+.empty{text-align:center;color:#aaa;font-size:13px;padding:24px}
+.turnos-list{display:flex;flex-direction:column;gap:8px}
+.turno-card{border:0.5px solid #eee;border-radius:8px;padding:10px 12px;background:#fafafa}
+.turno-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.turno-fecha{font-weight:600;font-size:13px}
+.turno-horario{font-size:12px;color:#666}
+.turno-data{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.turno-dato{display:flex;flex-direction:column;gap:2px}
+.turno-dato-label{font-size:10px;color:#aaa;text-transform:uppercase}
+.turno-dato-val{font-size:13px;font-weight:600}
+.turno-dato-real{font-size:10px;color:#bbb}
+.turno-footer{display:flex;justify-content:space-between;align-items:center;border-top:0.5px solid #eee;padding-top:6px;margin-top:2px}
+.turno-desc{font-size:11px;color:#888;font-style:italic}
+.turno-monto{font-size:13px;font-weight:700;color:#185fa5}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:6px;font-weight:600}
+.badge-day{background:#e6f1fb;color:#0c447c}
+.badge-night{background:#eeedfe;color:#3c3489}
+.badge-mixed{background:#e1f5ee;color:#085041}
+.total-card{background:#185fa5;border-radius:10px;padding:14px 16px;color:#fff;margin-bottom:10px}
+.total-card-title{font-size:11px;opacity:0.75;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:8px}
+.total-card-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.total-item-label{font-size:10px;opacity:0.7;margin-bottom:2px}
+.total-item-val{font-size:16px;font-weight:700}
+.total-item-real{font-size:10px;opacity:0.6}
+.total-monto{font-size:26px;font-weight:700;border-top:1px solid rgba(255,255,255,0.2);padding-top:10px;margin-top:2px}
+.total-monto-label{font-size:11px;opacity:0.7;margin-bottom:4px}
+.divider{border:none;border-top:0.5px solid #eee;margin:10px 0}
+.error{color:#a32d2d;font-size:12px;margin-top:6px;display:none;padding:6px 10px;background:#fcebeb;border-radius:6px}
+.actions{display:flex;gap:8px;justify-content:flex-end}
+.nota-redondeo{font-size:11px;color:#888;background:#fffbe6;border:0.5px solid #f0e0a0;border-radius:6px;padding:6px 10px;margin-top:8px}
+
+/* Tabla para pantallas grandes */
+.tabla-wrapper{display:none;overflow-x:auto}
+.turnos-table{width:100%;border-collapse:collapse;font-size:12px}
+.turnos-table th{text-align:left;color:#888;font-weight:600;padding:6px 8px;border-bottom:1px solid #eee;font-size:11px;white-space:nowrap}
+.turnos-table td{padding:7px 8px;border-bottom:0.5px solid #f0f0ee;vertical-align:middle}
+.turnos-table tr:last-child td{border-bottom:none}
+.total-row td{font-weight:700;background:#f5f5f2}
+.tag-noche{color:#534ab7;font-size:12px}
+.tag-dia{color:#185fa5;font-size:12px}
+
+@media(min-width:640px){
+  body{padding:24px;max-width:860px;margin:0 auto}
+  .config-grid{grid-template-columns:1fr 1fr 1fr 1fr}
+  .add-grid{grid-template-columns:140px 90px 90px 1fr auto}
+  .add-grid .full{grid-column:auto}
+  .add-grid .btn-primary{width:auto}
+  .metrics{grid-template-columns:repeat(4,1fr)}
+  .turnos-list{display:none}
+  .tabla-wrapper{display:block}
+  .total-card-grid{grid-template-columns:repeat(3,1fr)}
+}
+
+@media print{
+  body{background:white;padding:12px;max-width:none}
+  .no-print{display:none!important}
+  .section{border:1px solid #ddd;break-inside:avoid}
+  .tabla-wrapper{display:block!important}
+  .turnos-list{display:none!important}
+}
+</style>
+</head>
+<body>
+<h1>Calculadora de horas — Enfermería</h1>
+<p class="subtitle">Horario nocturno: 22:00 a 6:00 · Redondeo a hora o media hora · Tarifa diferenciada</p>
+
+<div class="section">
+  <div class="section-title">Configuración</div>
+  <div class="config-grid">
+    <div class="field">
+      <label>Mes</label>
+      <select id="sel-mes">
+        <option value="0">Enero</option><option value="1">Febrero</option>
+        <option value="2">Marzo</option><option value="3">Abril</option>
+        <option value="4">Mayo</option><option value="5">Junio</option>
+        <option value="6">Julio</option><option value="7">Agosto</option>
+        <option value="8">Setiembre</option><option value="9">Octubre</option>
+        <option value="10">Noviembre</option><option value="11">Diciembre</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Año</label>
+      <input type="number" id="inp-anio" value="2025" min="2020" max="2099"/>
+    </div>
+    <div class="field">
+      <label>Tarifa diurna ($/h)</label>
+      <input type="number" id="tarifa-dia" value="371.80" min="0" step="0.01"/>
+    </div>
+    <div class="field">
+      <label>Tarifa nocturna ($/h)</label>
+      <input type="number" id="tarifa-noche" value="446.16" min="0" step="0.01"/>
+    </div>
+  </div>
+</div>
+
+<div class="section no-print">
+  <div class="section-title">Registrar turno</div>
+  <div class="add-grid">
+    <div class="field">
+      <label>Fecha</label>
+      <input type="date" id="inp-fecha"/>
+    </div>
+    <div class="field">
+      <label>Entrada</label>
+      <input type="time" id="inp-entrada"/>
+    </div>
+    <div class="field">
+      <label>Salida</label>
+      <input type="time" id="inp-salida"/>
+    </div>
+    <div class="field full">
+      <label>Descripción (opcional)</label>
+      <input type="text" id="inp-desc" placeholder="Guardia, clínica..."/>
+    </div>
+    <div class="field full" style="justify-content:flex-end">
+      <button class="btn btn-primary" onclick="agregarTurno()">+ Agregar turno</button>
+    </div>
+  </div>
+  <div class="error" id="error-msg"></div>
+  <div class="nota-redondeo">Redondeo automático: los minutos se redondean a la hora o media hora más cercana (ej: 3h 43min → 3,5h · 2h 8min → 2h)</div>
+</div>
+
+<div class="section">
+  <div class="section-title">Resumen del mes</div>
+
+  <div class="total-card" id="total-card" style="display:none">
+    <div class="total-card-title">Totales del mes</div>
+    <div class="total-card-grid">
+      <div>
+        <div class="total-item-label">Horas totales</div>
+        <div class="total-item-val" id="tc-total">0</div>
+        <div class="total-item-real" id="tc-total-real"></div>
+      </div>
+      <div>
+        <div class="total-item-label">Horas diurnas</div>
+        <div class="total-item-val" id="tc-dia">0</div>
+        <div class="total-item-real" id="tc-dia-real"></div>
+      </div>
+      <div>
+        <div class="total-item-label">Horas nocturnas</div>
+        <div class="total-item-val" id="tc-noche">0</div>
+        <div class="total-item-real" id="tc-noche-real"></div>
+      </div>
+    </div>
+    <div class="total-monto-label">Total a cobrar</div>
+    <div class="total-monto" id="tc-monto">$0</div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="metric-label">Horas totales</div><div class="metric-value" id="m-total">0</div><div class="metric-sub">redondeadas</div></div>
+    <div class="metric"><div class="metric-label">Horas diurnas</div><div class="metric-value" id="m-dia" style="color:#185fa5">0</div><div class="metric-sub" style="color:#185fa5">6:00 — 22:00</div></div>
+    <div class="metric"><div class="metric-label">Horas nocturnas</div><div class="metric-value" id="m-noche" style="color:#534ab7">0</div><div class="metric-sub" style="color:#534ab7">22:00 — 6:00</div></div>
+    <div class="metric highlight"><div class="metric-label">Total a cobrar</div><div class="metric-value" id="m-monto">$0</div><div class="metric-sub">estimado</div></div>
+  </div>
+
+  <!-- Vista móvil: cards -->
+  <div class="turnos-list" id="turnos-list">
+    <div class="empty">No hay turnos cargados.</div>
+  </div>
+
+  <!-- Vista desktop: tabla -->
+  <div class="tabla-wrapper">
+    <table class="turnos-table">
+      <thead>
+        <tr>
+          <th>Fecha</th><th>Entrada</th><th>Salida</th>
+          <th>Total real</th><th>Total redon.</th>
+          <th>Diurnas real</th><th>Diurnas redon.</th>
+          <th>Nocturnas real</th><th>Nocturnas redon.</th>
+          <th>Tipo</th><th>Monto</th><th>Desc.</th>
+          <th class="no-print"></th>
+        </tr>
+      </thead>
+      <tbody id="tabla-body">
+        <tr><td colspan="13" class="empty">No hay turnos cargados.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="divider"></div>
+  <div class="actions no-print">
+    <button class="btn" onclick="window.print()">Imprimir / exportar PDF</button>
+  </div>
+</div>
+
+<script>
+let turnos = [];
+const DIAS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+
+function init(){
+  const hoy = new Date();
+  document.getElementById('sel-mes').value = hoy.getMonth();
+  document.getElementById('inp-anio').value = hoy.getFullYear();
+  document.getElementById('inp-fecha').value = hoy.toISOString().slice(0,10);
+}
+
+function parseTime(s){ const [h,m]=s.split(':').map(Number); return h*60+m; }
+
+// Redondea minutos a la hora o media hora más cercana
+// Regla: < 15min → baja a hora/media hora anterior; >= 15min y < 45min → media hora; >= 45min → sube a hora siguiente
+function redondearMediaHora(mins){
+  const horasEnteras = Math.floor(mins / 60);
+  const minRestantes = mins % 60;
+  if(minRestantes < 30) return horasEnteras;
+  return horasEnteras + 0.5;
+}
+
+function fmtReal(mins){
+  const h=Math.floor(mins/60), m=mins%60;
+  return h+'h '+(m>0?m+'min':'');
+}
+
+function fmtRedondeado(horas){
+  if(horas === Math.floor(horas)) return horas+'h';
+  return horas.toFixed(1).replace('.',',')+'h';
+}
+
+function calcTurno(entradaStr, salidaStr){
+  const entrada=parseTime(entradaStr);
+  let salida=parseTime(salidaStr);
+  if(salida<=entrada) salida+=24*60;
+  const totalMins=salida-entrada;
+  let diurnasMins=0, nocturnasMins=0;
+  for(let t=entrada;t<salida;t++){
+    const hora=Math.floor((t%(24*60))/60);
+    if(hora>=22||hora<6) nocturnasMins++; else diurnasMins++;
+  }
+  // Redondear cada componente
+  const totalR = redondearMediaHora(totalMins);
+  const diurnasR = redondearMediaHora(diurnasMins);
+  const nocturnasR = redondearMediaHora(nocturnasMins);
+  return {totalMins, diurnasMins, nocturnasMins, totalR, diurnasR, nocturnasR};
+}
+
+function getTarifas(){
+  return {
+    td: parseFloat(document.getElementById('tarifa-dia').value)||0,
+    tn: parseFloat(document.getElementById('tarifa-noche').value)||0
+  };
+}
+
+function calcMonto(t){
+  const {td,tn}=getTarifas();
+  return t.diurnasR*td + t.nocturnasR*tn;
+}
+
+function agregarTurno(){
+  const fecha=document.getElementById('inp-fecha').value;
+  const entrada=document.getElementById('inp-entrada').value;
+  const salida=document.getElementById('inp-salida').value;
+  const desc=document.getElementById('inp-desc').value.trim();
+  const errEl=document.getElementById('error-msg');
+  if(!fecha||!entrada||!salida){
+    errEl.textContent='Por favor completá fecha, entrada y salida.';
+    errEl.style.display='block'; return;
+  }
+  errEl.style.display='none';
+  const calc=calcTurno(entrada,salida);
+  turnos.push({fecha,entrada,salida,desc,...calc});
+  turnos.sort((a,b)=>a.fecha.localeCompare(b.fecha)||(parseTime(a.entrada)-parseTime(b.entrada)));
+  document.getElementById('inp-entrada').value='';
+  document.getElementById('inp-salida').value='';
+  document.getElementById('inp-desc').value='';
+  renderTabla();
+}
+
+function eliminarTurno(i){ turnos.splice(i,1); renderTabla(); }
+
+function tipoBadge(t){
+  if(t.nocturnasR===0) return '<span class="badge badge-day">Diurno</span>';
+  if(t.diurnasR===0) return '<span class="badge badge-night">Nocturno</span>';
+  return '<span class="badge badge-mixed">Mixto</span>';
+}
+
+function renderTabla(){
+  const tbody=document.getElementById('tabla-body');
+  const lista=document.getElementById('turnos-list');
+  const {td,tn}=getTarifas();
+
+  if(!turnos.length){
+    tbody.innerHTML='<tr><td colspan="13" class="empty">No hay turnos cargados.</td></tr>';
+    lista.innerHTML='<div class="empty">No hay turnos cargados.</div>';
+    document.getElementById('total-card').style.display='none';
+    actualizarMetrics(); return;
+  }
+
+  document.getElementById('total-card').style.display='block';
+
+  // Tabla desktop
+  let rows='';
+  turnos.forEach((t,i)=>{
+    const d=new Date(t.fecha+'T12:00:00');
+    const fechaFmt=DIAS[d.getDay()]+' '+d.getDate()+'/'+('0'+(d.getMonth()+1)).slice(-2);
+    const monto=calcMonto(t);
+    rows+=`<tr>
+      <td style="font-size:12px;white-space:nowrap">${fechaFmt}</td>
+      <td>${t.entrada}</td><td>${t.salida}</td>
+      <td style="color:#aaa;font-size:11px">${fmtReal(t.totalMins)}</td>
+      <td><strong>${fmtRedondeado(t.totalR)}</strong></td>
+      <td style="color:#aaa;font-size:11px">${fmtReal(t.diurnasMins)}</td>
+      <td><span class="tag-dia">${fmtRedondeado(t.diurnasR)}</span></td>
+      <td style="color:#aaa;font-size:11px">${fmtReal(t.nocturnasMins)}</td>
+      <td><span class="tag-noche">${fmtRedondeado(t.nocturnasR)}</span></td>
+      <td>${tipoBadge(t)}</td>
+      <td style="font-size:12px;white-space:nowrap">$${monto.toFixed(2)}</td>
+      <td style="font-size:11px;color:#888">${t.desc||''}</td>
+      <td class="no-print"><button class="btn btn-danger" onclick="eliminarTurno(${i})">✕</button></td>
+    </tr>`;
+  });
+
+  const sumD=turnos.reduce((a,t)=>a+t.diurnasR,0);
+  const sumN=turnos.reduce((a,t)=>a+t.nocturnasR,0);
+  const sumT=turnos.reduce((a,t)=>a+t.totalR,0);
+  const sumM=turnos.reduce((a,t)=>a+calcMonto(t),0);
+  const sumDmins=turnos.reduce((a,t)=>a+t.diurnasMins,0);
+  const sumNmins=turnos.reduce((a,t)=>a+t.nocturnasMins,0);
+  const sumTmins=turnos.reduce((a,t)=>a+t.totalMins,0);
+
+  rows+=`<tr class="total-row">
+    <td colspan="3" style="font-size:11px">TOTALES DEL MES</td>
+    <td style="color:#aaa;font-size:11px">${fmtReal(sumTmins)}</td>
+    <td><strong>${fmtRedondeado(sumT)}</strong></td>
+    <td style="color:#aaa;font-size:11px">${fmtReal(sumDmins)}</td>
+    <td><span class="tag-dia">${fmtRedondeado(sumD)}</span></td>
+    <td style="color:#aaa;font-size:11px">${fmtReal(sumNmins)}</td>
+    <td><span class="tag-noche">${fmtRedondeado(sumN)}</span></td>
+    <td></td>
+    <td style="font-size:13px;font-weight:700">$${sumM.toFixed(2)}</td>
+    <td colspan="2"></td>
+  </tr>`;
+  tbody.innerHTML=rows;
+
+  // Cards móvil
+  let cards='';
+  turnos.forEach((t,i)=>{
+    const d=new Date(t.fecha+'T12:00:00');
+    const fechaFmt=DIAS[d.getDay()]+', '+d.getDate()+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear();
+    const monto=calcMonto(t);
+    cards+=`<div class="turno-card">
+      <div class="turno-card-header">
+        <div>
+          <div class="turno-fecha">${fechaFmt}</div>
+          <div class="turno-horario">${t.entrada} → ${t.salida} &nbsp;${tipoBadge(t)}</div>
+        </div>
+        <button class="btn btn-danger no-print" onclick="eliminarTurno(${i})">✕</button>
+      </div>
+      <div class="turno-data">
+        <div class="turno-dato">
+          <div class="turno-dato-label">Total</div>
+          <div class="turno-dato-val">${fmtRedondeado(t.totalR)}</div>
+          <div class="turno-dato-real">real: ${fmtReal(t.totalMins)}</div>
+        </div>
+        <div class="turno-dato">
+          <div class="turno-dato-label">Diurnas</div>
+          <div class="turno-dato-val" style="color:#185fa5">${fmtRedondeado(t.diurnasR)}</div>
+          <div class="turno-dato-real">real: ${fmtReal(t.diurnasMins)}</div>
+        </div>
+        <div class="turno-dato">
+          <div class="turno-dato-label">Nocturnas</div>
+          <div class="turno-dato-val" style="color:#534ab7">${fmtRedondeado(t.nocturnasR)}</div>
+          <div class="turno-dato-real">real: ${fmtReal(t.nocturnasMins)}</div>
+        </div>
+      </div>
+      <div class="turno-footer">
+        <div class="turno-desc">${t.desc||''}</div>
+        <div class="turno-monto">$${monto.toFixed(2)}</div>
+      </div>
+    </div>`;
+  });
+  lista.innerHTML=cards;
+
+  actualizarMetrics();
+}
+
+function actualizarMetrics(){
+  const sumD=turnos.reduce((a,t)=>a+t.diurnasR,0);
+  const sumN=turnos.reduce((a,t)=>a+t.nocturnasR,0);
+  const sumT=turnos.reduce((a,t)=>a+t.totalR,0);
+  const sumM=turnos.reduce((a,t)=>a+calcMonto(t),0);
+  const sumDmins=turnos.reduce((a,t)=>a+t.diurnasMins,0);
+  const sumNmins=turnos.reduce((a,t)=>a+t.nocturnasMins,0);
+  const sumTmins=turnos.reduce((a,t)=>a+t.totalMins,0);
+
+  document.getElementById('m-total').textContent=fmtRedondeado(sumT);
+  document.getElementById('m-dia').textContent=fmtRedondeado(sumD);
+  document.getElementById('m-noche').textContent=fmtRedondeado(sumN);
+  document.getElementById('m-monto').textContent='$'+sumM.toFixed(2);
+
+  if(turnos.length){
+    document.getElementById('tc-total').textContent=fmtRedondeado(sumT);
+    document.getElementById('tc-total-real').textContent='real: '+fmtReal(sumTmins);
+    document.getElementById('tc-dia').textContent=fmtRedondeado(sumD);
+    document.getElementById('tc-dia-real').textContent='real: '+fmtReal(sumDmins);
+    document.getElementById('tc-noche').textContent=fmtRedondeado(sumN);
+    document.getElementById('tc-noche-real').textContent='real: '+fmtReal(sumNmins);
+    document.getElementById('tc-monto').textContent='$'+sumM.toFixed(2);
+  }
+}
+
+document.getElementById('tarifa-dia').addEventListener('input',renderTabla);
+document.getElementById('tarifa-noche').addEventListener('input',renderTabla);
+init();
+</script>
+</body>
+</html>
